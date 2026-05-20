@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sticker Sheet Studio · Lay out a print-ready sheet in seconds</title>
+<meta name="description" content="Plan and lay out kiss-cut sticker sheets in your browser. Drop in artwork, set sheet & sticker dimensions, get a print-ready layout with bleed, gutters, and registration marks." />
+<style>
+  :root{
+    --bg-0:#0b0d12;
+    --bg-1:#11141c;
+    --bg-2:#171b26;
+    --ink:#e6e8ee;
+    --ink-dim:#9aa1b2;
+    --ink-faint:#5a6075;
+    --line:#262b3a;
+    --line-strong:#374055;
+    --accent:#ff6ec7;       /* hot pink */
+    --accent-2:#7af5d8;     /* mint */
+    --accent-3:#ffd166;     /* sun */
+    --danger:#ff7a7a;
+    --paper:#f6f4ee;        /* press sheet color */
+    --paper-edge:#e4dfd0;
+    --shadow:0 18px 60px rgba(0,0,0,.55);
+    --radius:14px;
+    --mono:'SFMono-Regular','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg-0);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Inter','SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  body{min-height:100dvh;background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(255,110,199,.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(122,245,216,.08), transparent 60%),
+    var(--bg-0);
+  }
+  /* ─── Header ──────────────────────────────────────────────── */
+  header.app{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 18px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;
+    background:rgba(11,13,18,.85);backdrop-filter:blur(10px);
+  }
+  .logo{
+    width:34px;height:34px;border-radius:9px;
+    background:
+      conic-gradient(from 210deg, var(--accent), var(--accent-3), var(--accent-2), var(--accent));
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.35), 0 6px 18px rgba(255,110,199,.35);
+    position:relative;
+  }
+  .logo::after{
+    content:"";position:absolute;inset:7px;border-radius:5px;background:var(--bg-0);
+  }
+  h1{font-size:17px;margin:0;letter-spacing:.2px;font-weight:600}
+  h1 span{color:var(--ink-dim);font-weight:500}
+  .tagline{margin-left:auto;color:var(--ink-dim);font-size:12.5px;display:none}
+  @media (min-width:780px){ .tagline{display:block} }
+
+  /* ─── Layout ──────────────────────────────────────────────── */
+  main{
+    display:grid;grid-template-columns: 320px 1fr;gap:16px;
+    padding:16px;max-width:1500px;margin:0 auto;
+  }
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;}
+    .sidebar{order:2}
+  }
+  .panel{
+    background:linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .sidebar{padding:16px;display:flex;flex-direction:column;gap:18px;max-height:calc(100dvh - 100px);overflow:auto}
+  .stage{padding:16px;display:flex;flex-direction:column;gap:12px;min-height:540px}
+  @media (max-width:900px){ .sidebar{max-height:none} }
+
+  /* ─── Form bits ───────────────────────────────────────────── */
+  .section-title{
+    font-size:11px;letter-spacing:1.4px;color:var(--ink-dim);
+    text-transform:uppercase;margin:0 0 8px;font-weight:600;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-title .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row.three{grid-template-columns:1fr 1fr 1fr}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-dim)}
+  label .help{font-size:11px;color:var(--ink-faint);font-weight:400}
+  input[type=number], input[type=text], select{
+    background:var(--bg-0);color:var(--ink);
+    border:1px solid var(--line-strong);border-radius:8px;
+    padding:9px 10px;font-size:13px;outline:none;
+    font-family:var(--mono);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(255,110,199,.18);
+  }
+  select{font-family:inherit}
+  .units{
+    display:flex;background:var(--bg-0);border:1px solid var(--line-strong);
+    border-radius:8px;overflow:hidden;align-self:start;
+  }
+  .units button{
+    flex:1;background:transparent;color:var(--ink-dim);border:none;
+    padding:6px 10px;font-size:12px;cursor:pointer;font-weight:600;
+  }
+  .units button.on{background:var(--accent);color:#0b0d12}
+  .checkbox{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;user-select:none}
+  .checkbox input{accent-color:var(--accent);width:16px;height:16px}
+
+  .btn{
+    appearance:none;border:1px solid var(--line-strong);
+    background:var(--bg-0);color:var(--ink);
+    padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600;
+    cursor:pointer;transition:transform .08s, border-color .15s, background .15s;
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{
+    background:linear-gradient(180deg,#ff84d2,var(--accent));
+    color:#240016;border-color:transparent;
+    box-shadow:0 6px 16px rgba(255,110,199,.35);
+  }
+  .btn.ghost{background:transparent}
+  .btn.full{width:100%}
+
+  /* ─── Library / chips ─────────────────────────────────────── */
+  .upload{
+    border:1.5px dashed var(--line-strong);border-radius:12px;
+    padding:14px;text-align:center;color:var(--ink-dim);font-size:12.5px;
+    cursor:pointer;transition:border-color .15s, color .15s, background .15s;
+  }
+  .upload:hover, .upload.drag{border-color:var(--accent);color:var(--ink);background:rgba(255,110,199,.05)}
+  .upload b{color:var(--ink)}
+  .lib{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  }
+  .lib .tile{
+    aspect-ratio:1/1;border-radius:8px;background:var(--bg-0);
+    border:1px solid var(--line);position:relative;overflow:hidden;
+    cursor:grab;
+  }
+  .lib .tile img{width:100%;height:100%;object-fit:contain;padding:4px}
+  .lib .tile.empty{
+    display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:18px;
+  }
+  .lib .tile .x{
+    position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;
+    background:rgba(0,0,0,.6);color:#fff;font-size:11px;line-height:16px;text-align:center;
+    cursor:pointer;opacity:0;transition:opacity .1s;
+  }
+  .lib .tile:hover .x{opacity:1}
+
+  /* ─── Stage ───────────────────────────────────────────────── */
+  .stage-toolbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  }
+  .stage-toolbar .spacer{flex:1}
+  .pill{
+    font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);
+    border:1px solid var(--line);border-radius:999px;padding:5px 10px;
+    background:var(--bg-0);
+  }
+  .pill b{color:var(--ink)}
+  .pill.warn{color:var(--danger);border-color:rgba(255,122,122,.35)}
+  .pill.good{color:var(--accent-2);border-color:rgba(122,245,216,.35)}
+
+  .canvas-wrap{
+    flex:1;border-radius:12px;
+    background:
+      repeating-linear-gradient(45deg, #15171f 0 12px, #11141c 12px 24px);
+    border:1px solid var(--line);
+    overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;
+    min-height:480px;
+  }
+  .sheet{
+    background:var(--paper);border-radius:3px;
+    box-shadow:0 10px 40px rgba(0,0,0,.55), 0 0 0 1px var(--paper-edge);
+    position:relative;
+  }
+  .sheet svg{display:block;width:100%;height:100%}
+  .empty-stage{
+    color:var(--ink-dim);text-align:center;padding:20px;font-size:13px;line-height:1.55;
+    max-width:280px;
+  }
+  .empty-stage b{color:var(--ink)}
+  .empty-stage .kbd{
+    font-family:var(--mono);font-size:11px;background:var(--bg-0);
+    border:1px solid var(--line-strong);border-radius:5px;padding:1px 6px;color:var(--ink);
+  }
+
+  /* ─── Footer / hints ──────────────────────────────────────── */
+  footer{
+    color:var(--ink-faint);font-size:12px;text-align:center;
+    padding:18px 12px 28px;
+  }
+  footer a{color:var(--ink-dim);text-decoration:none;border-bottom:1px dashed var(--line-strong)}
+  footer a:hover{color:var(--accent)}
+
+  /* ─── Toast ───────────────────────────────────────────────── */
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%, 30px);
+    background:var(--bg-1);border:1px solid var(--line-strong);
+    border-radius:10px;padding:10px 14px;font-size:13px;color:var(--ink);
+    box-shadow:var(--shadow);opacity:0;transition:.25s;
+    pointer-events:none;z-index:30;
+  }
+  .toast.show{opacity:1;transform:translate(-50%, 0)}
+
+  /* ─── Print ───────────────────────────────────────────────── */
+  @media print{
+    body{background:#fff}
+    header.app, .sidebar, .stage-toolbar, footer{display:none !important}
+    main{display:block;padding:0;margin:0;max-width:none}
+    .stage{padding:0;background:#fff;border:0;box-shadow:none}
+    .canvas-wrap{background:#fff;border:0;min-height:0;display:block}
+    .sheet{box-shadow:none;border-radius:0}
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="logo" aria-hidden="true"></div>
+  <h1>Sticker Sheet Studio <span>· press-ready layouts in seconds</span></h1>
+  <div class="tagline">Plan kiss-cut sheets · bleed · gutters · waste %</div>
+</header>
+
+<main>
+  <!-- ─── Sidebar ─────────────────────────────────────────── -->
+  <aside class="panel sidebar">
+
+    <section>
+      <p class="section-title"><span class="dot"></span>Sheet</p>
+      <label style="margin-bottom:8px">
+        Preset
+        <select id="sheet-preset">
+          <option value="8.5x11">US Letter — 8.5 × 11 in</option>
+          <option value="11x17">Tabloid — 11 × 17 in</option>
+          <option value="12x18">SRA3 / 12 × 18 in</option>
+          <option value="13x19">13 × 19 in (Epson P900)</option>
+          <option value="A4">A4 — 210 × 297 mm</option>
+          <option value="A3">A3 — 297 × 420 mm</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Width <span class="help" data-u-help>(in)</span>
+          <input type="number" id="sheet-w" value="8.5" step="0.01" min="1">
+        </label>
+        <label>Height <span class="help" data-u-help>(in)</span>
+          <input type="number" id="sheet-h" value="11" step="0.01" min="1">
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>Margin <span class="help" data-u-help>(in)</span>
+          <input type="number" id="margin" value="0.25" step="0.01" min="0">
+        </label>
+        <label>Units
+          <div class="units" id="units">
+            <button data-u="in" class="on">in</button>
+            <button data-u="mm">mm</button>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <p class="section-title"><span class="dot" style="background:var(--accent-2)"></span>Sticker</p>
+      <label style="margin-bottom:8px">
+        Shape
+        <select id="shape">
+          <option value="rect">Rectangle (rounded)</option>
+          <option value="circle">Circle</option>
+          <option value="square">Square (rounded)</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Width <span class="help" data-u-help>(in)</span>
+          <input type="number" id="st-w" value="2" step="0.01" min="0.25">
+        </label>
+        <label>Height <span class="help" data-u-help>(in)</span>
+          <input type="number" id="st-h" value="2" step="0.01" min="0.25">
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>Gutter <span class="help" data-u-help>(in)</span>
+          <input type="number" id="gutter" value="0.125" step="0.01" min="0">
+        </label>
+        <label>Bleed <span class="help" data-u-help>(in)</span>
+          <input type="number" id="bleed" value="0.0625" step="0.01" min="0">
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>Corner radius <span class="help">(% of short side)</span>
+          <input type="number" id="radius" value="12" step="1" min="0" max="50">
+        </label>
+        <label>Quantity
+          <input type="number" id="qty" value="0" step="1" min="0" title="0 = fill the sheet">
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <p class="section-title"><span class="dot" style="background:var(--accent-3)"></span>Artwork</p>
+      <label class="upload" id="drop">
+        <input id="file" type="file" accept="image/*" multiple hidden>
+        <b>Drop images</b> or tap to upload<br>
+        <span style="font-size:11px">PNG, JPG, SVG — multiple OK</span>
+      </label>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <label class="checkbox"><input type="checkbox" id="mix"> Mix designs</label>
+        <span class="pill" id="lib-count">0 in library</span>
+      </div>
+      <div class="lib" id="lib" style="margin-top:8px"></div>
+    </section>
+
+    <section>
+      <p class="section-title"><span class="dot" style="background:var(--accent)"></span>Marks &amp; output</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="checkbox"><input type="checkbox" id="show-cut" checked> Show cut lines (magenta)</label>
+        <label class="checkbox"><input type="checkbox" id="show-bleed" checked> Show bleed</label>
+        <label class="checkbox"><input type="checkbox" id="show-reg" checked> Registration marks</label>
+        <label class="checkbox"><input type="checkbox" id="show-info" checked> Job info strip</label>
+      </div>
+      <label style="margin-top:10px">
+        Job name
+        <input type="text" id="job-name" placeholder="Inspired Design — Bailey Stickers" maxlength="60">
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="btn-print">🖨️  Print</button>
+        <button class="btn" id="btn-svg">⬇️  SVG</button>
+      </div>
+      <button class="btn full primary" id="btn-png" style="margin-top:8px">⬇️  Export PNG (300 DPI)</button>
+    </section>
+  </aside>
+
+  <!-- ─── Stage ───────────────────────────────────────────── -->
+  <section class="panel stage">
+    <div class="stage-toolbar">
+      <span class="pill" id="pill-fit"><b id="fit-count">0</b> / sheet</span>
+      <span class="pill" id="pill-grid">grid <b id="grid-dim">0 × 0</b></span>
+      <span class="pill" id="pill-waste">waste <b id="waste-pct">0%</b></span>
+      <span class="pill good" id="pill-area" style="display:none">ink area <b id="ink-area">—</b></span>
+      <span class="spacer"></span>
+      <span class="pill" id="pill-size">sheet <b id="sheet-label">—</b></span>
+    </div>
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div class="empty-stage" id="empty-stage" style="display:none">
+        <b>Sheet too small.</b><br>Reduce sticker size or margin to fit at least one sticker.
+      </div>
+      <div class="sheet" id="sheet"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Sticker Sheet Studio · built overnight at <a href="https://nsprd.com" target="_blank" rel="noopener">Inspired Design</a> · everything runs locally · your artwork never leaves the browser
+</footer>
+
+<div class="toast" id="toast">Saved</div>
+
+<script>
+(() => {
+  // ─── State ───────────────────────────────────────────────
+  const state = {
+    units: 'in',          // 'in' | 'mm'
+    sheet: { w: 8.5, h: 11 },
+    margin: 0.25,
+    sticker: { w: 2, h: 2 },
+    shape: 'rect',        // 'rect' | 'circle' | 'square'
+    gutter: 0.125,
+    bleed: 0.0625,
+    radius: 12,           // % short side
+    qty: 0,               // 0 = fill
+    job: '',
+    show: { cut:true, bleed:true, reg:true, info:true },
+    library: [],          // [{id,name,dataUrl}]
+    mix: false,
+  };
+
+  // ─── DOM ─────────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+  const els = {
+    sheetPreset:$('sheet-preset'),
+    sheetW:$('sheet-w'), sheetH:$('sheet-h'), margin:$('margin'),
+    units:$('units'),
+    shape:$('shape'),
+    stW:$('st-w'), stH:$('st-h'),
+    gutter:$('gutter'), bleed:$('bleed'),
+    radius:$('radius'), qty:$('qty'),
+    drop:$('drop'), file:$('file'),
+    mix:$('mix'),
+    lib:$('lib'), libCount:$('lib-count'),
+    showCut:$('show-cut'), showBleed:$('show-bleed'),
+    showReg:$('show-reg'), showInfo:$('show-info'),
+    jobName:$('job-name'),
+    btnPrint:$('btn-print'), btnSvg:$('btn-svg'), btnPng:$('btn-png'),
+    fitCount:$('fit-count'), gridDim:$('grid-dim'), wastePct:$('waste-pct'),
+    pillArea:$('pill-area'), inkArea:$('ink-area'),
+    sheetLabel:$('sheet-label'),
+    svg:$('svg'), sheetEl:$('sheet'),
+    canvasWrap:$('canvas-wrap'),
+    emptyStage:$('empty-stage'),
+    toast:$('toast'),
+    uHelp:document.querySelectorAll('[data-u-help]'),
+  };
+
+  // ─── Units / conversion ──────────────────────────────────
+  const IN_TO_MM = 25.4;
+  const toIn = v => state.units === 'in' ? v : v / IN_TO_MM;
+  const fromIn = v => state.units === 'in' ? v : v * IN_TO_MM;
+  const fmt = (vIn, digits=2) => {
+    const v = fromIn(vIn);
+    return v.toFixed(digits) + ' ' + state.units;
+  };
+
+  // ─── Presets ─────────────────────────────────────────────
+  const PRESETS = {
+    '8.5x11': { w:8.5, h:11, u:'in' },
+    '11x17':  { w:11, h:17, u:'in' },
+    '12x18':  { w:12, h:18, u:'in' },
+    '13x19':  { w:13, h:19, u:'in' },
+    'A4':     { w:210, h:297, u:'mm' },
+    'A3':     { w:297, h:420, u:'mm' },
+  };
+
+  // ─── Setup ───────────────────────────────────────────────
+  function syncInputsFromState(){
+    els.sheetW.value = (+fromIn(state.sheet.w).toFixed(state.units==='in'?2:1));
+    els.sheetH.value = (+fromIn(state.sheet.h).toFixed(state.units==='in'?2:1));
+    els.margin.value = (+fromIn(state.margin).toFixed(state.units==='in'?3:1));
+    els.stW.value    = (+fromIn(state.sticker.w).toFixed(state.units==='in'?2:1));
+    els.stH.value    = (+fromIn(state.sticker.h).toFixed(state.units==='in'?2:1));
+    els.gutter.value = (+fromIn(state.gutter).toFixed(state.units==='in'?3:1));
+    els.bleed.value  = (+fromIn(state.bleed).toFixed(state.units==='in'?3:1));
+    const helpUnit = state.units==='in'?'(in)':'(mm)';
+    els.uHelp.forEach(e => e.textContent = helpUnit);
+  }
+
+  function readInputs(){
+    state.sheet.w   = toIn(parseFloat(els.sheetW.value)||1);
+    state.sheet.h   = toIn(parseFloat(els.sheetH.value)||1);
+    state.margin    = Math.max(0, toIn(parseFloat(els.margin.value)||0));
+    state.sticker.w = Math.max(0.05, toIn(parseFloat(els.stW.value)||0.5));
+    state.sticker.h = Math.max(0.05, toIn(parseFloat(els.stH.value)||0.5));
+    state.shape     = els.shape.value;
+    if (state.shape === 'circle' || state.shape === 'square'){
+      state.sticker.h = state.sticker.w;
+      els.stH.value = els.stW.value;
+    }
+    state.gutter    = Math.max(0, toIn(parseFloat(els.gutter.value)||0));
+    state.bleed     = Math.max(0, toIn(parseFloat(els.bleed.value)||0));
+    state.radius    = Math.min(50, Math.max(0, parseFloat(els.radius.value)||0));
+    state.qty       = Math.max(0, parseInt(els.qty.value)||0);
+    state.show.cut  = els.showCut.checked;
+    state.show.bleed= els.showBleed.checked;
+    state.show.reg  = els.showReg.checked;
+    state.show.info = els.showInfo.checked;
+    state.mix       = els.mix.checked;
+    state.job       = els.jobName.value.trim();
+  }
+
+  // ─── Library (artwork) ───────────────────────────────────
+  function renderLib(){
+    els.lib.innerHTML = '';
+    const slots = Math.max(8, Math.ceil(state.library.length / 4) * 4);
+    for (let i=0;i<slots;i++){
+      const t = document.createElement('div'); t.className='tile';
+      if (state.library[i]){
+        const img = document.createElement('img');
+        img.src = state.library[i].dataUrl;
+        img.alt = state.library[i].name;
+        t.appendChild(img);
+        const x = document.createElement('div'); x.className='x'; x.textContent='×';
+        x.title = 'Remove';
+        x.onclick = e => { e.stopPropagation(); state.library.splice(i,1); renderLib(); render(); };
+        t.appendChild(x);
+      } else {
+        t.classList.add('empty');
+        t.textContent = '+';
+      }
+      els.lib.appendChild(t);
+    }
+    els.libCount.innerHTML = `<b>${state.library.length}</b> in library`;
+  }
+
+  function handleFiles(files){
+    const list = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (!list.length) return;
+    list.forEach(f => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        state.library.push({ id:crypto.randomUUID(), name:f.name, dataUrl:e.target.result });
+        renderLib(); render();
+      };
+      reader.readAsDataURL(f);
+    });
+    toast(`Added ${list.length} image${list.length>1?'s':''}`);
+  }
+
+  els.file.addEventListener('change', e => handleFiles(e.target.files));
+  els.drop.addEventListener('click', () => els.file.click());
+  ['dragenter','dragover'].forEach(ev => els.drop.addEventListener(ev, e=>{e.preventDefault();els.drop.classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev => els.drop.addEventListener(ev, e=>{e.preventDefault();els.drop.classList.remove('drag')}));
+  els.drop.addEventListener('drop', e => { handleFiles(e.dataTransfer.files); });
+
+  // global drop too
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => {
+    if (e.target.closest('.upload')) return; // handled
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+
+  // ─── Units toggle ────────────────────────────────────────
+  els.units.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      const u = b.dataset.u;
+      if (u === state.units) return;
+      state.units = u;
+      els.units.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.u===u));
+      syncInputsFromState();
+      // Bleed default reasonable per unit:
+      // nothing extra — values stay numerically equivalent via internal IN store
+      render();
+    };
+  });
+
+  // ─── Preset ──────────────────────────────────────────────
+  els.sheetPreset.onchange = () => {
+    const k = els.sheetPreset.value;
+    if (k === 'custom') return;
+    const p = PRESETS[k]; if (!p) return;
+    if (p.u !== state.units){
+      // switch units to match preset
+      state.units = p.u;
+      els.units.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.u===p.u));
+    }
+    state.sheet.w = p.u === 'in' ? p.w : p.w / IN_TO_MM;
+    state.sheet.h = p.u === 'in' ? p.h : p.h / IN_TO_MM;
+    syncInputsFromState();
+    render();
+  };
+
+  // ─── Inputs → state ──────────────────────────────────────
+  ['input','change'].forEach(ev=>{
+    document.querySelectorAll('.sidebar input, .sidebar select').forEach(el=>{
+      el.addEventListener(ev, () => { readInputs(); render(); persist(); });
+    });
+  });
+
+  // ─── Persistence ─────────────────────────────────────────
+  function persist(){
+    const lite = {
+      units:state.units, sheet:state.sheet, margin:state.margin,
+      sticker:state.sticker, shape:state.shape,
+      gutter:state.gutter, bleed:state.bleed,
+      radius:state.radius, qty:state.qty,
+      show:state.show, job:state.job, mix:state.mix,
+    };
+    try{ localStorage.setItem('sticker-sheet-studio', JSON.stringify(lite)); }catch{}
+  }
+  function restore(){
+    try{
+      const raw = localStorage.getItem('sticker-sheet-studio');
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      Object.assign(state, s);
+      els.units.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.u===state.units));
+      els.shape.value = state.shape;
+      els.radius.value = state.radius;
+      els.qty.value = state.qty;
+      els.showCut.checked = state.show.cut;
+      els.showBleed.checked = state.show.bleed;
+      els.showReg.checked = state.show.reg;
+      els.showInfo.checked = state.show.info;
+      els.mix.checked = !!state.mix;
+      els.jobName.value = state.job || '';
+      syncInputsFromState();
+    }catch{}
+  }
+
+  // ─── Layout math ─────────────────────────────────────────
+  function computeLayout(){
+    const sw = state.sheet.w, sh = state.sheet.h;
+    const m  = state.margin;
+    const gw = state.sticker.w, gh = state.sticker.h;
+    const g  = state.gutter;
+    const usableW = sw - 2*m;
+    const usableH = sh - 2*m;
+    if (usableW < gw || usableH < gh) return { cols:0, rows:0, fit:0, items:[] };
+    // cols = floor( (usableW + gutter) / (sticker + gutter) )
+    const cols = Math.max(0, Math.floor( (usableW + g) / (gw + g) ));
+    const rows = Math.max(0, Math.floor( (usableH + g) / (gh + g) ));
+    let fit = cols * rows;
+    if (state.qty > 0) fit = Math.min(fit, state.qty);
+
+    // center grid in usable area
+    const totalW = cols*gw + (cols-1)*g;
+    const totalH = rows*gh + (rows-1)*g;
+    const offX = m + (usableW - totalW)/2;
+    const offY = m + (usableH - totalH)/2;
+
+    const items = [];
+    let count = 0;
+    for (let r=0;r<rows;r++){
+      for (let c=0;c<cols;c++){
+        if (count >= fit) break;
+        items.push({
+          x: offX + c*(gw+g),
+          y: offY + r*(gh+g),
+          w: gw, h: gh,
+          idx: count,
+        });
+        count++;
+      }
+    }
+    return { cols, rows, fit, items, offX, offY, totalW, totalH };
+  }
+
+  // ─── SVG render ──────────────────────────────────────────
+  function render(){
+    const L = computeLayout();
+    const sw = state.sheet.w, sh = state.sheet.h;
+
+    // Stats
+    els.fitCount.textContent = L.fit;
+    els.gridDim.textContent  = `${L.cols} × ${L.rows}`;
+    const sheetArea = sw * sh;
+    const inkArea   = L.fit * state.sticker.w * state.sticker.h;
+    const wasted    = Math.max(0, sheetArea - inkArea);
+    const wastePct  = sheetArea>0 ? Math.round((wasted/sheetArea)*100) : 0;
+    els.wastePct.textContent = wastePct + '%';
+    els.inkArea.textContent  = fmt(Math.sqrt(inkArea),2).replace(/\s+/g,'') + '²';
+    els.pillArea.style.display = L.fit>0 ? '' : 'none';
+    const pw = document.getElementById('pill-waste');
+    pw.classList.toggle('warn', wastePct > 50);
+    pw.classList.toggle('good', wastePct <= 25);
+    els.sheetLabel.textContent = `${(+fromIn(sw).toFixed(state.units==='in'?2:1))} × ${(+fromIn(sh).toFixed(state.units==='in'?2:1))} ${state.units}`;
+
+    // Empty-state if nothing fits
+    els.emptyStage.style.display = L.fit === 0 ? '' : 'none';
+    els.sheetEl.style.display    = L.fit === 0 ? 'none' : '';
+
+    if (L.fit === 0) return;
+
+    // Fit sheet within canvas wrap
+    const wrap = els.canvasWrap.getBoundingClientRect();
+    const pad = 24;
+    const maxW = Math.max(120, wrap.width - pad*2);
+    const maxH = Math.max(120, wrap.height - pad*2);
+    const ratio = sw / sh;
+    let dispW = maxW, dispH = maxW / ratio;
+    if (dispH > maxH){ dispH = maxH; dispW = maxH * ratio; }
+    els.sheetEl.style.width = dispW + 'px';
+    els.sheetEl.style.height = dispH + 'px';
+
+    // SVG viewBox in inches × 100 (precision)
+    const SCALE = 100;
+    const vbW = sw * SCALE, vbH = sh * SCALE;
+    const svg = els.svg;
+    svg.setAttribute('viewBox', `0 0 ${vbW} ${vbH}`);
+    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+
+    // Build SVG content
+    const parts = [];
+    // Defs: clip paths per shape size + corner radius
+    const rPx = Math.min(state.sticker.w, state.sticker.h) * (state.radius/100) * SCALE;
+
+    parts.push(`<defs>
+      <clipPath id="clip-shape">
+        ${shapePath(0,0,state.sticker.w*SCALE,state.sticker.h*SCALE,state.shape,rPx)}
+      </clipPath>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="transparent"/>
+        <path d="M0,6 L6,0" stroke="rgba(0,0,0,.06)" stroke-width="1"/>
+      </pattern>
+    </defs>`);
+
+    // Sheet background (paper) — drawn by parent .sheet bg; keep transparent here
+
+    // Margin guides
+    parts.push(`<rect x="${state.margin*SCALE}" y="${state.margin*SCALE}"
+      width="${(sw-2*state.margin)*SCALE}" height="${(sh-2*state.margin)*SCALE}"
+      fill="none" stroke="rgba(0,0,0,.18)" stroke-dasharray="4 6" stroke-width="1"/>`);
+
+    // Stickers
+    L.items.forEach((it,i) => {
+      const x = it.x*SCALE, y = it.y*SCALE;
+      const w = it.w*SCALE, h = it.h*SCALE;
+      const bx = (it.x - state.bleed) * SCALE;
+      const by = (it.y - state.bleed) * SCALE;
+      const bw = (it.w + 2*state.bleed) * SCALE;
+      const bh = (it.h + 2*state.bleed) * SCALE;
+      const bleedR = rPx + state.bleed*SCALE;
+
+      // Bleed area (light)
+      if (state.show.bleed && state.bleed > 0){
+        parts.push(`<g transform="translate(${bx},${by})">
+          ${shapePath(0,0,bw,bh,state.shape,bleedR,
+            { fill:'rgba(255,110,199,.07)', stroke:'rgba(255,110,199,.45)', dash:'2 3', sw:0.8 })}
+        </g>`);
+      }
+
+      // Art placeholder OR image
+      const img = pickImage(i);
+      if (img){
+        parts.push(`<g clip-path="url(#clip-shape)" transform="translate(${x},${y})">
+          <image href="${img.dataUrl}" x="0" y="0" width="${w}" height="${h}"
+                 preserveAspectRatio="xMidYMid slice"/>
+        </g>`);
+      } else {
+        // placeholder
+        const hue = (i*37)%360;
+        parts.push(`<g clip-path="url(#clip-shape)" transform="translate(${x},${y})">
+          <rect width="${w}" height="${h}" fill="hsl(${hue} 70% 88%)"/>
+          <rect width="${w}" height="${h}" fill="url(#hatch)"/>
+          <text x="${w/2}" y="${h/2+4}" text-anchor="middle"
+                font-family="ui-sans-serif,system-ui" font-size="${Math.min(w,h)*0.18}"
+                fill="rgba(0,0,0,.55)" font-weight="600">${i+1}</text>
+        </g>`);
+      }
+
+      // Cut line
+      if (state.show.cut){
+        parts.push(`<g transform="translate(${x},${y})">
+          ${shapePath(0,0,w,h,state.shape,rPx,
+            { fill:'none', stroke:'#ff00aa', sw:0.9 })}
+        </g>`);
+      }
+    });
+
+    // Registration / crop marks (corners of sheet, just inside margin)
+    if (state.show.reg){
+      const mp = state.margin*SCALE;
+      const len = Math.min(state.margin*0.7*SCALE, 18);
+      const off = Math.min(state.margin*0.4*SCALE, 8);
+      const corners = [
+        [mp-off, mp-off, 'tl'],
+        [vbW-mp+off, mp-off, 'tr'],
+        [mp-off, vbH-mp+off, 'bl'],
+        [vbW-mp+off, vbH-mp+off, 'br'],
+      ];
+      corners.forEach(([cx,cy])=>{
+        parts.push(`<g stroke="#000" stroke-width="0.7" fill="none">
+          <line x1="${cx-len}" y1="${cy}" x2="${cx+len}" y2="${cy}"/>
+          <line x1="${cx}" y1="${cy-len}" x2="${cx}" y2="${cy+len}"/>
+          <circle cx="${cx}" cy="${cy}" r="3" />
+        </g>`);
+      });
+    }
+
+    // Job info strip
+    if (state.show.info){
+      const stripH = 14;
+      const y = vbH - 4;
+      const lineW = vbW - state.margin*SCALE*2;
+      const x0 = state.margin*SCALE;
+      const label = `${state.job || 'Untitled job'}  ·  ${L.fit} stickers  ·  ${(+fromIn(state.sticker.w).toFixed(2))}×${(+fromIn(state.sticker.h).toFixed(2))} ${state.units}  ·  sheet ${(+fromIn(sw).toFixed(2))}×${(+fromIn(sh).toFixed(2))} ${state.units}  ·  bleed ${(+fromIn(state.bleed).toFixed(3))} ${state.units}  ·  ${new Date().toLocaleDateString()}`;
+      parts.push(`<g>
+        <text x="${x0}" y="${y}" font-family="ui-monospace,Menlo,monospace" font-size="9"
+              fill="rgba(0,0,0,.55)">${escapeXml(label)}</text>
+      </g>`);
+    }
+
+    svg.innerHTML = parts.join('\n');
+  }
+
+  function pickImage(i){
+    if (!state.library.length) return null;
+    if (state.mix) return state.library[i % state.library.length];
+    return state.library[0];
+  }
+
+  function shapePath(x,y,w,h,shape,r, style){
+    const s = style || {};
+    const attrs = `fill="${s.fill||'transparent'}" stroke="${s.stroke||'none'}" stroke-width="${s.sw||0}" ${s.dash?`stroke-dasharray="${s.dash}"`:''}`;
+    if (shape === 'circle'){
+      const cx=x+w/2, cy=y+h/2, rr=Math.min(w,h)/2;
+      return `<circle cx="${cx}" cy="${cy}" r="${rr}" ${attrs}/>`;
+    }
+    const radius = Math.max(0, Math.min(r, Math.min(w,h)/2));
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" ry="${radius}" ${attrs}/>`;
+  }
+
+  function escapeXml(s){
+    return String(s).replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+  }
+
+  // ─── Export ──────────────────────────────────────────────
+  function getSvgString(){
+    // Wrap SVG with white background and inches as physical size for accurate PDF/PNG export
+    const sw = state.sheet.w, sh = state.sheet.h;
+    const SCALE = 100;
+    const vbW = sw*SCALE, vbH = sh*SCALE;
+    const inner = els.svg.innerHTML;
+    const widthAttr  = `width="${sw}in"`;
+    const heightAttr = `height="${sh}in"`;
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     ${widthAttr} ${heightAttr} viewBox="0 0 ${vbW} ${vbH}">
+  <rect width="${vbW}" height="${vbH}" fill="#ffffff"/>
+  ${inner}
+</svg>`;
+  }
+
+  function downloadBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 200);
+  }
+
+  function safeName(){
+    const base = (state.job || 'sticker-sheet').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,40) || 'sticker-sheet';
+    const d = new Date(); const ds = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    return `${base}-${ds}`;
+  }
+
+  els.btnSvg.onclick = () => {
+    const svg = getSvgString();
+    downloadBlob(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}), safeName()+'.svg');
+    toast('SVG downloaded');
+  };
+
+  els.btnPng.onclick = async () => {
+    els.btnPng.disabled = true; els.btnPng.textContent = '⏳ rendering 300 DPI…';
+    try{
+      const sw = state.sheet.w, sh = state.sheet.h;
+      const DPI = 300;
+      const pxW = Math.round(sw * DPI);
+      const pxH = Math.round(sh * DPI);
+
+      const svgStr = getSvgString();
+      const blob = new Blob([svgStr], {type:'image/svg+xml;charset=utf-8'});
+      const url  = URL.createObjectURL(blob);
+
+      // Some browsers refuse to draw SVG with external image hrefs into canvas via blob URL.
+      // We rely on dataURL images in the library which are same-origin friendly.
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = pxW; c.height = pxH;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,pxW,pxH);
+        ctx.drawImage(img, 0, 0, pxW, pxH);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => {
+          downloadBlob(b, safeName()+'-300dpi.png');
+          toast(`PNG · ${pxW}×${pxH} px`);
+          els.btnPng.disabled = false; els.btnPng.innerHTML = '⬇️  Export PNG (300 DPI)';
+        }, 'image/png');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        toast('Export failed — try SVG instead');
+        els.btnPng.disabled = false; els.btnPng.innerHTML = '⬇️  Export PNG (300 DPI)';
+      };
+      img.src = url;
+    }catch(e){
+      console.error(e);
+      toast('Export failed');
+      els.btnPng.disabled = false; els.btnPng.innerHTML = '⬇️  Export PNG (300 DPI)';
+    }
+  };
+
+  els.btnPrint.onclick = () => window.print();
+
+  // ─── Toast ───────────────────────────────────────────────
+  let toastT;
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(()=> els.toast.classList.remove('show'), 1600);
+  }
+
+  // ─── Resize ──────────────────────────────────────────────
+  let rT;
+  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(render, 80); });
+
+  // ─── Boot ────────────────────────────────────────────────
+  restore();
+  syncInputsFromState();
+  readInputs();
+  renderLib();
+  render();
+
+  // Friendly welcome toast once
+  if (!localStorage.getItem('sss-welcomed')){
+    setTimeout(()=>{ toast('Drop in your artwork to start →'); localStorage.setItem('sss-welcomed','1'); }, 600);
+  }
+})();
+</script>
+</body>
+</html>
